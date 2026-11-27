@@ -185,12 +185,15 @@ AP_VIEW_FN void ApViewBuild(ApView *v, int ui, const ApStatBlock *b, const unsig
             ApVSet(v->line1, "Status not available");
             break;
         }
-        /* 1.4.9: not in use, line 2 says what TCP/IP must do instead of naming its configuration. With TCP/IP
-         * never set to this port (the likeliest reading of a tester's report that the card did not work), the
-         * panel showed "not in use" over a configuration name, which does not say that is the problem. Worded as
-         * the condition, not an order: with "Load only when needed", AirPort Extreme can be chosen yet still idle. */
+        /* 1.5.0: not in use, line 2 tells the user what to do in TCP/IP rather than naming its configuration.
+         * Through 1.4.8 it named the configuration, which does not say what is wrong when TCP/IP was never set to
+         * this port (the likeliest reading of a tester's report that the card did not work); 1.4.9 named the
+         * condition ("In use when TCP/IP connects via AirPort Extreme"); 1.5.0's instruction is the author's
+         * wording. It needs 333 px, so kLine2 (ap_panel.c) runs the full width. With TCP/IP's "Load only when
+         * needed" the port can already be selected and still idle, and the line then asks for something already
+         * done; line 1, "not in use", stays true either way. */
         if (ui == kUiIdle)
-            ApVSet(v->line2, "In use when TCP/IP connects via AirPort Extreme");
+            ApVSet(v->line2, "Open TCP/IP and select AirPort Extreme to connect to a wifi network");
         else if (tcpName != 0 && tcpName[0] != 0) {
             ApVSet(v->line2, "TCP/IP is using \322");
             ApVCatSsid(v->line2, tcpName + 1, tcpName[0]);

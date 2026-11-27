@@ -66,7 +66,7 @@
 #include "ap_known.h"     /* k210: the known-networks store + Preferences form (brings ap_scanlist.h) */
 #include "ap_wpa_kdf.h"   /* k210: PBKDF2 -- the panel derives the PMK so the driver never sees the password */
 
-#define kPanelVersion  "1.4.9"
+#define kPanelVersion  "1.5.0"
 
 #define kPollTicks     30            /* read the block twice a second: live memory, not a file */
 #define kStallTicks    240           /* heartbeat unchanged 4 s (it ticks 4/s) = not responding */
@@ -83,8 +83,13 @@ static const Rect kGrpAirPort = { 136,  12, 230, 388 };
 static const Rect kGrpNetwork = { 238,  12, 336, 388 };   /* k213: taller, to hold the Forget button row */
 
 static const Rect kLine1      = {  32,  24,  46, 354 };   /* Apple: 208 wide beside its Connect button */
-static const Rect kLine2      = {  46,  24,  60, 354 };
-static const Rect kArrowsR    = {  32, 360,  48, 376 };   /* chasing arrows, beside the line they explain */
+static const Rect kLine2      = {  46,  24,  60, 376 };   /* 1.5.0: full width, nothing sits beside line 2. The
+                                                            * idle instruction measured 333 px in Geneva 10 (QEMU),
+                                                            * and to 354 it was truncated */
+static const Rect kArrowsR    = {  30, 360,  46, 376 };   /* chasing arrows, beside the line they explain. 1.5.0:
+                                                            * up 2 px from 32..48 to clear the wider line 2, whose
+                                                            * erase would clip their bottom rows (the art fills all
+                                                            * 16 rows) */
 static const Rect kSigLbl     = {  82,  49,  96, 166 };   /* "Signal level:", right-aligned */
 static const Rect kMeterR     = {  82, 173,  96, 376 };
 

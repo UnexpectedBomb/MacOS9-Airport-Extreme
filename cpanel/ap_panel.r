@@ -47,16 +47,16 @@ type 'vers' {
     hex byte; hex byte; hex byte; hex byte; integer; pstring; pstring;
 };
 resource 'vers' (1) {
-    0x01, 0x49, 0x80, 0x00,
+    0x01, 0x50, 0x80, 0x00,
     0,
-    "1.4.9",
-    "1.4.9 - AirPort Extreme status, on/off, choosing a network, forgetting one, and an About box"
+    "1.5.0",
+    "1.5.0 - AirPort Extreme status, on/off, choosing a network, forgetting one, and an About box"
 };
 resource 'vers' (2) {
-    0x01, 0x49, 0x80, 0x00,
+    0x01, 0x50, 0x80, 0x00,
     0,
-    "1.4.9",
-    "1.4.9 - AirPort Extreme status, on/off, choosing a network, forgetting one, and an About box"
+    "1.5.0",
+    "1.5.0 - AirPort Extreme status, on/off, choosing a network, forgetting one, and an About box"
 };
 
 /* The "Choose network:" popup's menu (ap_panel.c kNetMenuID). One item, replaced at run time with the

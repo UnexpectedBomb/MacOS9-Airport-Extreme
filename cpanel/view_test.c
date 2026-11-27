@@ -140,13 +140,13 @@ int main(void)
     b = Block(kApLinkNoDriver, "HomeNet"); b.alive = 0;
     ApViewBuild(&v, kUiIdle, &b, kTcp);
     CheckStr(v.line1, "AirPort Extreme is not in use", "idle: line 1");
-    CheckStr(v.line2, "In use when TCP/IP connects via AirPort Extreme", "1.4.9 idle: line 2 says what TCP/IP must do");
+    CheckStr(v.line2, "Open TCP/IP and select AirPort Extreme to connect to a wifi network", "idle: line 2 says what to do in TCP/IP");
     CheckStr(v.power, "AirPort: Not in use", "idle: power");
     Check(v.on == 1, "idle: the button does not offer to turn on a radio nobody turned off");
     CheckStr(v.apId, "02 00 00 12 34 D5", "idle: ID shown");
     Check(v.net[0] == 0 && v.bssid[0] == 0 && v.live == 0, "idle: no network, no base station");
     ApViewBuild(&v, kUiIdle, &b, NULL);
-    CheckStr(v.line2, "In use when TCP/IP connects via AirPort Extreme", "1.4.9 idle: the same with no Network Setup");
+    CheckStr(v.line2, "Open TCP/IP and select AirPort Extreme to connect to a wifi network", "idle: the same with no Network Setup");
 
     /* k211: the radio is on and the driver running, but no network has been chosen (empty known-networks
      * file). The whole point: NO chasing arrows -- say "no network selected", do not spin forever. */
