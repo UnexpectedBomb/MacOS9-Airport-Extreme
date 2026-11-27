@@ -66,7 +66,7 @@
 #include "ap_known.h"     /* k210: the known-networks store + Preferences form (brings ap_scanlist.h) */
 #include "ap_wpa_kdf.h"   /* k210: PBKDF2 -- the panel derives the PMK so the driver never sees the password */
 
-#define kPanelVersion  "1.4.8"
+#define kPanelVersion  "1.4.9"
 
 #define kPollTicks     30            /* read the block twice a second: live memory, not a file */
 #define kStallTicks    240           /* heartbeat unchanged 4 s (it ticks 4/s) = not responding */
@@ -443,9 +443,13 @@ static Boolean ApPanelAskPassphrase(const ApStU8 *ssid, short ssidLen, ApStU8 *p
 
 /* Post a join for the network the user chose, and WATCH it (k213 verify-on-connect): remember the SSID so that
  * if the driver then reports kApLinkBadKey for it, we know the password was wrong and can remove it. Shared by
- * the "already known" and the "newly entered" paths. If AirPort is not the active TCP/IP port the driver is not
- * running, so nothing visibly happens -- the choice IS saved, so say how to connect rather than leave the user
- * staring at an unchanged window (alive == 0 = the OT module is not loaded, ap_shim.c ApLinkStop). */
+ * the "already known" and the "newly entered" paths. If AirPort Extreme is not the active TCP/IP port the driver
+ * is not running, so nothing visibly happens -- the choice IS saved, so say how to connect rather than leave the
+ * user staring at an unchanged window (alive == 0 = the OT module is not loaded, ap_shim.c ApLinkStop).
+ * ⚠ 1.4.9: the alert names "AirPort Extreme", the port's name in Connect via since k219. Through 1.4.8 it said
+ * "choose AirPort" (written for panel 1.3.3, the day before k219 renamed the port), and on a Mac that also has
+ * Apple's original AirPort card, "AirPort" is the OTHER entry in that menu: following the alert to the letter
+ * selected Apple's 802.11b card and left this driver unused. */
 static void ApPanelPostJoin(const ApStU8 *ssid, short n)
 {
     ApStatBlock *b = (ApStatBlock *)FindBlock();
@@ -460,9 +464,9 @@ static void ApPanelPostJoin(const ApStU8 *ssid, short n)
     if (!(gHaveSnap && gSnap.alive)) {
         Str255 m, x; SInt16 h = 0;
         m[0] = 0; PCatC(m, "The network was saved, but the Mac is not connected to it yet.");
-        x[0] = 0; PCatC(x, "AirPort is not your active network connection. To connect now, open the TCP/IP "
-                           "control panel, choose AirPort for \322Connect via,\323 and close it to save. The "
-                           "Mac will then join this network on its own.");
+        x[0] = 0; PCatC(x, "AirPort Extreme is not your active network connection. To connect now, open the "
+                           "TCP/IP control panel, choose AirPort Extreme for \322Connect via,\323 and close it to "
+                           "save. The Mac will then join this network on its own.");
         (void)StandardAlert(kAlertNoteAlert, m, x, NULL, &h);
     }
 }

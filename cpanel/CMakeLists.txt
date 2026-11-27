@@ -17,7 +17,7 @@ set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED TRUE)
 add_compile_options(-Wno-multichar -Wall)
 
-set(PANEL_VER "1.4.8")
+set(PANEL_VER "1.4.9")
 
 # ap_status.h is the driver's own header, included in place: ONE definition of the block for the driver,
 # the strip module and this panel. Its _Static_asserts pin the layout.

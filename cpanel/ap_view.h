@@ -185,7 +185,13 @@ AP_VIEW_FN void ApViewBuild(ApView *v, int ui, const ApStatBlock *b, const unsig
             ApVSet(v->line1, "Status not available");
             break;
         }
-        if (tcpName != 0 && tcpName[0] != 0) {
+        /* 1.4.9: not in use, line 2 says what TCP/IP must do instead of naming its configuration. With TCP/IP
+         * never set to this port (the likeliest reading of a tester's report that the card did not work), the
+         * panel showed "not in use" over a configuration name, which does not say that is the problem. Worded as
+         * the condition, not an order: with "Load only when needed", AirPort Extreme can be chosen yet still idle. */
+        if (ui == kUiIdle)
+            ApVSet(v->line2, "In use when TCP/IP connects via AirPort Extreme");
+        else if (tcpName != 0 && tcpName[0] != 0) {
             ApVSet(v->line2, "TCP/IP is using \322");
             ApVCatSsid(v->line2, tcpName + 1, tcpName[0]);
             ApVCat(v->line2, "\323");
