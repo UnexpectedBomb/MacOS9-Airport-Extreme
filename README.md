@@ -80,7 +80,7 @@ AIRPORT EXTREME (A1026) COMPATIBLE G4 MACS
 | Al PowerBook G4 17" 1.0GHz | PowerBook5,1 | Yes |
 | Al PowerBook G4 15" 1.0/1.25GHz | PowerBook5,2 | Unconfirmed |
 | Al PowerBook G4 17" 1.33GHz | PowerBook5,3 | Unconfirmed |
-| Al PowerBook G4 15" 1.33/1.5GHz | PowerBook5,4 | Unconfirmed |
+| Al PowerBook G4 15" 1.33/1.5GHz | PowerBook5,4 | Yes |
 | Al PowerBook G4 17" 1.5GHz | PowerBook5,5 | Yes¹ |
 | Al PowerBook G4 15" 1.5/1.67GHz | PowerBook5,6 | Unconfirmed |
 | Al PowerBook G4 17" 1.67GHz | PowerBook5,7 | Yes |
