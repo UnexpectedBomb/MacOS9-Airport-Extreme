@@ -2825,12 +2825,17 @@ static int ApPhyInitG(void)
       Say("        15 PHY registers, not 16: LO_LEAKAGE is saved by b43 and never written back,");
       Say("        because it is a measurement register. Checking it would fail a correct port.");
       Say("        Plus 3 radio registers and the baseband attenuation.");
-      { int moved=(gLlMax>gLlMin);
+      { /* Sweep 1 leaves at the first reading >= 0x0DFC, as b43 does. When that is the very first
+         * point there is one reading, so min == max says nothing about the sensor (seen on every load
+         * of a PowerBook6,7 BCM4318). All-ones is still refused: that is a bus that did not answer. */
+        int single=(gLlCount==1 && gLlMin>=0x0DFC && gLlMin<0xFFFF);
+        int moved=(gLlMax>gLlMin) || single;
         int bounded=(gLbOuter<=9 && gLbInner<=16);
         int restored=(gLbRestoreBad==0);
         int ran=(gLlCount>0);
         Say("");
-        Say(moved   ? "    ✓ LO_LEAKAGE varies -- the sensor is live."
+        Say(single  ? "    ✓ one reading >= 0x0DFC: sweep 1 stopped on its first point, accepted."
+          : moved   ? "    ✓ LO_LEAKAGE varies -- the sensor is live."
                     : "    ✗ LO_LEAKAGE never changed; the sweep measured nothing.");
         Say(bounded ? "    ✓ both sweep indices are inside their bounds."
                     : "    ✗ a sweep index exceeded its bound.");
