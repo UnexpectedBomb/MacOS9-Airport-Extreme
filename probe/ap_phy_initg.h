@@ -2698,14 +2698,24 @@ static int ApPhyInitG(void)
       Say("      rev 2 -> GAINX[1]=0x0002, GAINX[2]=0x0001. rev >= 7 EXTLNA block not run.");
       OfdmTabWrite16((UInt16)B43_OFDMTAB_GAINX,1,0x0002);
       OfdmTabWrite16((UInt16)B43_OFDMTAB_GAINX,2,0x0001);
-      Say("      boardflags 0x000A & FEM 0x0800 = 0, so the FEM pair is NOT written.");
+      /* b43_wa_boards_g's last arm, from THIS board's flags: a Front End Module needs its gain-table entry.
+       * Hard-coded off until now, after the A1026's 0x000A; a PowerBook6,7 reads 0xEA49. */
+      { UInt16 bfl=(UInt16)ssb_r16(gBus.bar0,SSB_SPROM_BASE1+SPROM_BFLLO);
+        SayH("      board flags = ",bfl,4);
+        if(bfl & B43_BFL_FEM){
+          PhyWrite((UInt16)B43_PHY_GTABCTL,0x3120);
+          PhyWrite((UInt16)B43_PHY_GTABDATA,0xC480);
+          Say("      [flags] FEM set -> GTABCTL = 0x3120, GTABDATA = 0xC480");
+        } else Say("      [flags] FEM clear -> the FEM pair is not written"); }
 
       Say("  #12 b43_wa_cpll_nonpilot -- UNKNOWN_11[0]=0, [1]=0");
       OfdmTabWrite16((UInt16)B43_OFDMTAB_UNKNOWN_11,0,0);
       OfdmTabWrite16((UInt16)B43_OFDMTAB_UNKNOWN_11,1,0);
 
-      Say("  inita tail: boardflags & PACTRL is SET -> maskset(OFDM(0x6E), 0xE000, 0x3CF)");
-      MaskSetV("OFDM 0x6E",(UInt16)B43_PHY_OFDM(0x6E),0xE000,0x03CF);
+      if((UInt16)ssb_r16(gBus.bar0,SSB_SPROM_BASE1+SPROM_BFLLO) & B43_BFL_PACTRL){
+        Say("  [flags] inita tail: PACTRL set -> maskset(OFDM(0x6E), 0xE000, 0x3CF)");
+        MaskSetV("OFDM 0x6E",(UInt16)B43_PHY_OFDM(0x6E),0xE000,0x03CF);
+      } else Say("  [flags] inita tail: PACTRL clear -> OFDM(0x6E) left alone");
 
       /* ---- ORACLE J ---- */
       Say("");
@@ -2952,8 +2962,10 @@ static int ApPhyInitG(void)
         RadioMaskSet(0x0052,0xFFF0,0);
       }
       Say("  -> rev >= 6 -> NOT run (no CCK(0x36) maskset)");
-      Say("  -> boardflags & PACTRL is SET -> CCK(0x2E) = 0x8075  (not 0x807F)");
-      PhyWrite((UInt16)B43_PHY_CCK(0x2E),0x8075);
+      { UInt16 bfl=(UInt16)ssb_r16(gBus.bar0,SSB_SPROM_BASE1+SPROM_BFLLO);
+        UInt16 v=(UInt16)((bfl & B43_BFL_PACTRL)?0x8075:0x807F);
+        PhyWrite((UInt16)B43_PHY_CCK(0x2E),v);
+        SayH("  [flags] CCK(0x2E) = ",v,4); }
       Say("  -> rev >= 2 -> CCK(0x2F) = 0x0202  (not 0x0101)");
       PhyWrite((UInt16)B43_PHY_CCK(0x2F),0x0202);
 
