@@ -72,11 +72,15 @@ AIRPORT EXTREME (A1026) COMPATIBLE G4 MACS
 | eMac G4 1.42GHz (2005) | PowerMac6,4 | Unconfirmed |
 | iMac G4 15" 1.0GHz | PowerMac6,3 | Unconfirmed |
 | iMac G4 17/20" 1.25GHz | PowerMac6,3 | Unconfirmed |
-| Mac mini G4 (Early 2005) | PowerMac10,1 | Unconfirmed |
-| iBook G4 (2004, Radeon 9200) | PowerBook6,5 | Yes |
+| Mac mini G4 (Early 2005) | PowerMac10,1 | Yes |
+| Mac mini G4 (Late 2005) | PowerMac10,2 | Unconfirmed |
 | iBook G4 (2003, Radeon 9200) | PowerBook6,3 | Unconfirmed |
+| iBook G4 (2004, Radeon 9200) | PowerBook6,5 | Yes |
+| iBook G4 (2005, Radeon 9550) | PowerBook6,7 | Yes |
 | Al PowerBook G4 12" 867MHz | PowerBook6,1 | Yes |
-| Al PowerBook G4 12" 1.0-1.5GHz | PowerBook6,2 / 6,4 / 6,8 | Unconfirmed |
+| Al PowerBook G4 12" 1.0-1.5GHz | PowerBook6,2 | Unconfirmed |
+| Al PowerBook G4 12" 1.0-1.5GHz | PowerBook6,4 | Yes |
+| Al PowerBook G4 12" 1.0-1.5GHz | PowerBook6,8 | Unconfirmed |
 | Al PowerBook G4 17" 1.0GHz | PowerBook5,1 | Yes |
 | Al PowerBook G4 15" 1.0/1.25GHz | PowerBook5,2 | Unconfirmed |
 | Al PowerBook G4 17" 1.33GHz | PowerBook5,3 | Unconfirmed |
