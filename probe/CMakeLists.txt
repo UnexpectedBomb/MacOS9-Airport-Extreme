@@ -467,7 +467,7 @@ target_compile_options(AirPortOTModl PRIVATE -Wno-unused-function)
 # ⚠ k248: the fault-injection TEST variant, never a release. In its own tree:
 #     cmake -B build-test -DAP_TEST_PHY_FAIL_ONCE=ON ... && cmake --build build-test --target AirPortDriver
 # The first PHY verdict of each load is reported as a failure, so the retry from a core reset runs on a card that
-# would have passed; vers reads "2.0.2b248t" (ap_driver.r). ⚠ ap_driver_cfrg.r is generated into the SOURCE tree
+# would have passed; vers reads "<version>b<build>t" (ap_driver.r: 2.0.2b248t for 2.0.2's own test, 3.0b250t for 3.0's). ⚠ ap_driver_cfrg.r is generated into the SOURCE tree
 # from whichever tree built last: build this variant first and the normal one last (delete ap_driver_cfrg.r
 # between them), so the committed cfrg is the normal build's.
 option(AP_TEST_PHY_FAIL_ONCE "k248 TEST BUILD ONLY: report the first PHY verdict as a failure, so the retry runs" OFF)

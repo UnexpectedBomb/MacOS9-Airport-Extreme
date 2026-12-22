@@ -42,21 +42,27 @@ resource 'SIZE' (-1) {
  * package line. Safe in an application: the "vers(1) breaks boot" hazard is ROM-only.
  * ⚠ BOTH resources carry PANEL_VER in the two NUMERIC BCD bytes (0xMM, 0xmb) AND in both strings. ASP
  * reads and formats the NUMERIC; Get Info shows the long string -- bumping only the strings shipped this
- * panel reading 1.4.5 in ASP while Get Info said 1.4.8. CMakeLists.txt now checks all three. */
+ * panel reading 1.4.5 in ASP while Get Info said 1.4.8. CMakeLists.txt now checks all three.
+ * ⚠ k249 (2026-12-22): a development build carries PANEL_TAG after PANEL_VER in both strings (1.5.0 then b249d,
+ *   to go with the driver's 2.0.2 b249d: the BCM4318 card check), and the numeric bytes stay PANEL_VER's until
+ *   the user names the release number, as the driver's do. A release clears PANEL_TAG in CMakeLists.txt.
+ * ⚠ 3.0 (user, 2026-12-22): the panel takes the driver's release number, 3.0, so the numeric is major 3, minor
+ *   and bugfix 0, and both strings carry the bare number; PANEL_TAG is empty.
+ *   (No quoted version in this comment: CMakeLists.txt counts the quoted strings in this file.) */
 type 'vers' {
     hex byte; hex byte; hex byte; hex byte; integer; pstring; pstring;
 };
 resource 'vers' (1) {
-    0x01, 0x50, 0x80, 0x00,
+    0x03, 0x00, 0x80, 0x00,
     0,
-    "1.5.0",
-    "1.5.0 - AirPort Extreme status, on/off, choosing a network, forgetting one, and an About box"
+    "3.0",
+    "3.0 - AirPort Extreme status, on/off, choosing a network, forgetting one, and an About box"
 };
 resource 'vers' (2) {
-    0x01, 0x50, 0x80, 0x00,
+    0x03, 0x00, 0x80, 0x00,
     0,
-    "1.5.0",
-    "1.5.0 - AirPort Extreme status, on/off, choosing a network, forgetting one, and an About box"
+    "3.0",
+    "3.0 - AirPort Extreme status, on/off, choosing a network, forgetting one, and an About box"
 };
 
 /* The "Choose network:" popup's menu (ap_panel.c kNetMenuID). One item, replaced at run time with the

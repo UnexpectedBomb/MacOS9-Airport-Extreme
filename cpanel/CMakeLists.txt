@@ -17,7 +17,13 @@ set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED TRUE)
 add_compile_options(-Wno-multichar -Wall)
 
-set(PANEL_VER "1.5.0")
+set(PANEL_VER "3.0")
+# A development build's label, after PANEL_VER in every string (both 'vers' strings, the About box, the
+# MacBinary's name); the numeric BCD bytes stay PANEL_VER's. Empty for a release. "b249d" went with the
+# driver's "2.0.2b249d" (the BCM4318 card check in FindCard). 3.0 (user, 2026-12-22): the panel takes the
+# driver's release number, so from v3.0 the panel and the driver read the same.
+set(PANEL_TAG "")
+set(PANEL_LABEL "${PANEL_VER}${PANEL_TAG}")
 
 # ap_status.h is the driver's own header, included in place: ONE definition of the block for the driver,
 # the strip module and this panel. Its _Static_asserts pin the layout.
@@ -72,22 +78,22 @@ set(SET_ICON ${CMAKE_CURRENT_SOURCE_DIR}/../csm/scripts/set-custom-icon.py)
 add_custom_command(TARGET AirPortExtremePanel_APPL POST_BUILD
     COMMAND /usr/bin/env python3 ${SET_ICON}
             ${CMAKE_CURRENT_BINARY_DIR}/AirPortExtremePanel.bin
-            ${CMAKE_CURRENT_BINARY_DIR}/AirPortExtremePanel-v${PANEL_VER}.bin
+            ${CMAKE_CURRENT_BINARY_DIR}/AirPortExtremePanel-v${PANEL_LABEL}.bin
             --name "AirPort Extreme" --bundle
-    COMMENT "AirPortExtremePanel-v${PANEL_VER}.bin: named \"AirPort Extreme\", kHasBundle + kHasCustomIcon")
+    COMMENT "AirPortExtremePanel-v${PANEL_LABEL}.bin: named \"AirPort Extreme\", kHasBundle + kHasCustomIcon")
 
 # ⚠ Every 'vers' string must carry PANEL_VER: Get Info shows the long one, list views the short one, and a
 # half-bumped release has shipped in this project before.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     ${CMAKE_CURRENT_SOURCE_DIR}/ap_panel.r ${CMAKE_CURRENT_SOURCE_DIR}/ap_panel.c)
 file(READ ${CMAKE_CURRENT_SOURCE_DIR}/ap_panel.r _rsrc)
-string(REGEX MATCHALL "\"${PANEL_VER}\"" _short "${_rsrc}")
-string(REGEX MATCHALL "\"${PANEL_VER} - " _long "${_rsrc}")
+string(REGEX MATCHALL "\"${PANEL_LABEL}\"" _short "${_rsrc}")
+string(REGEX MATCHALL "\"${PANEL_LABEL} - " _long "${_rsrc}")
 list(LENGTH _short _nshort)
 list(LENGTH _long _nlong)
 if(NOT _nshort EQUAL 2 OR NOT _nlong EQUAL 2)
-    message(FATAL_ERROR "ap_panel.r: both 'vers' resources must carry PANEL_VER ${PANEL_VER} in both strings "
-                        "(short=${_nshort}/2, long=${_nlong}/2)")
+    message(FATAL_ERROR "ap_panel.r: both 'vers' resources must carry ${PANEL_LABEL} (PANEL_VER + PANEL_TAG) "
+                        "in both strings (short=${_nshort}/2, long=${_nlong}/2)")
 endif()
 # ...and the two NUMERIC BCD bytes at the head of each 'vers' (major, then minor<<4 | bugfix). Apple System
 # Profiler reads and formats THESE, not the strings, so a bump that touches only the strings leaves ASP
@@ -95,8 +101,10 @@ endif()
 # expected pair from PANEL_VER and require it in both resources. Single-digit major, nibble fields (guarded).
 string(REPLACE "." ";" _vparts "${PANEL_VER}")
 list(LENGTH _vparts _nparts)
-if(NOT _nparts EQUAL 3)
-    message(FATAL_ERROR "PANEL_VER must be major.minor.bugfix (got '${PANEL_VER}')")
+if(_nparts EQUAL 2)
+    list(APPEND _vparts 0)      # major.minor, as the driver's 3.0 is stamped: bugfix 0 in the BCD bytes
+elseif(NOT _nparts EQUAL 3)
+    message(FATAL_ERROR "PANEL_VER must be major.minor or major.minor.bugfix (got '${PANEL_VER}')")
 endif()
 list(GET _vparts 0 _vmaj)
 list(GET _vparts 1 _vmin)
@@ -117,7 +125,7 @@ if(NOT _nbcd EQUAL 2)
 endif()
 # ...and the About box, which says the version in ap_panel.c.
 file(READ ${CMAKE_CURRENT_SOURCE_DIR}/ap_panel.c _src)
-string(FIND "${_src}" "#define kPanelVersion  \"${PANEL_VER}\"" _about)
+string(FIND "${_src}" "#define kPanelVersion  \"${PANEL_LABEL}\"" _about)
 if(_about EQUAL -1)
-    message(FATAL_ERROR "ap_panel.c: kPanelVersion must be \"${PANEL_VER}\" (the About box shows it)")
+    message(FATAL_ERROR "ap_panel.c: kPanelVersion must be \"${PANEL_LABEL}\" (the About box shows it)")
 endif()

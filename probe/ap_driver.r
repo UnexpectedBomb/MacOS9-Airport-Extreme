@@ -19,7 +19,17 @@
  * ⚠ k248 (user, 2026-11-17: "go ahead with the retry as 2.0.2"): numeric 2.0.2; build 248 is tested as "2.0.2b248d",
  *   and its fault-injection variant (cmake -DAP_TEST_PHY_FAIL_ONCE=ON: the first PHY verdict reported as a failure,
  *   so the retry runs) as "2.0.2b248t". 2.0.2 is plain "2.0.2" over build 248's data fork, byte-identical to the
- *   tested 2.0.2b248d's (both hardware parts passed 2026-11-17). The test variant keeps its own label. */
+ *   tested 2.0.2b248d's (both hardware parts passed 2026-11-17). The test variant keeps its own label.
+ * ⚠ k249 (2026-12-14): four BCM4318 fixes from a community fork (brunocastello/MacOS9-Airport-Extreme: a one-reading
+ *   loopback sweep accepted by ORACLE K, the FEM and PACTRL writes from the board's own flags, no join on a beacon that
+ *   names another channel, and the panel's card check), tested as "2.0.2b249d" (test variant "2.0.2b249t"). The
+ *   numeric stays 2.0.2 until the user names the release number.
+ * ⚠ 3.0 (user, 2026-12-22: "This new build should be released as v3.0, since it now covers the final remaining
+ *   AirPort Extreme card type"): numeric 3.0. Build 249 ran on the iBook G4 Mid 2005's built-in BCM4318 combo
+ *   card, a Linksys WMP54GS in the FW400 MDD and the A1026 in the FW800 MDD (2026-12-22). Before publishing, the
+ *   board-flags writes were limited to the BCM4318 (user: "Limit it to BCM4318"; ap_phy_initg.h ApWaBoardFlags),
+ *   so every BCM4306 card keeps 2.0.2's set-up: that is build 250, checked as "3.0b250d" (test variant
+ *   "3.0b250t"). 3.0 is plain "3.0" over build 250's data fork, byte-identical to the checked 3.0b250d's. */
 #include "Types.r"
 #include "ap_driver_cfrg.r"    /* generated: the 3-member cfrg. Rez include is invisible to CMake --
                                 * listed in the DEPENDS of the Rez command in CMakeLists. */
@@ -32,13 +42,13 @@
  * numeric was 0x01,0x99: left over from k198/k199 using those bytes as a build counter, which ASP displayed
  * as "1.9.9b245". */
 resource 'vers' (1, locked) {
-    0x02, 0x02, 0x80, 0x00, verUS,
+    0x03, 0x00, 0x80, 0x00, verUS,
 #ifdef AP_TEST_PHY_FAIL_ONCE
-    "2.0.2b248t",
-    "2.0.2b248t"
+    "3.0b250t",
+    "3.0b250t"
 #else
-    "2.0.2",
-    "2.0.2"
+    "3.0",
+    "3.0"
 #endif
 };
 
@@ -46,6 +56,13 @@ resource 'vers' (1, locked) {
  * and Rez kept only its first 255 bytes. The development builds between 1.0b235 and 2.0 (1.0b239d, 1.0b241d,
  * 1.0b243d, 1.0b244d, 1.0b245d) are summarised in the 2.0 entry; their own notes are in git history. */
 #if 0
+    "(3.0, build 250: THE BUILT-IN COMBO CARD OF THE IBOOK G4 (MID 2005) WORKS. Four fixes from a community "
+    "fork: on a BCM4318 the card's amplifier settings come from the card itself instead of assuming the "
+    "A1026's, which makes the combo card fast and changes two radio settings on the Linksys WMP54GS (every "
+    "BCM4306 card, the A1026 included, is set up exactly as in 2.0.2); a start-up self-check "
+    "accepts a single loopback reading, which the card in one PowerBook6,7 always gave; the driver no longer "
+    "joins a base station on a channel the base station's own beacon does not name; and the control panel "
+    "recognises a BCM4318 when the driver is not running. Restart normally.) "
     "(2.0.2, build 248: AIRPORT COMES BACK BY ITSELF AFTER A FAILED START-UP. Occasionally, after a wake from "
     "sleep, one of the driver's start-up self-checks failed (a radio register did not read back the value just "
     "restored), and 2.0.1 then left AirPort off until TCP/IP was switched to another port and back. The driver "
@@ -225,12 +242,12 @@ resource 'vers' (1, locked) {
 #endif
 
 resource 'vers' (2, locked) {
-    0x02, 0x02, 0x80, 0x00, verUS,
+    0x03, 0x00, 0x80, 0x00, verUS,
 #ifdef AP_TEST_PHY_FAIL_ONCE
-    "2.0.2b248t",
-    "AirPort Extreme 2.0.2b248t"
+    "3.0b250t",
+    "AirPort Extreme 3.0b250t"
 #else
-    "2.0.2",
-    "AirPort Extreme 2.0.2"
+    "3.0",
+    "AirPort Extreme 3.0"
 #endif
 };

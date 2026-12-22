@@ -20,6 +20,14 @@ Reverse-engineering and port references
     WPA2-Personal: PBKDF2-HMAC-SHA1, the 4-way-handshake key derivation (PTK/GTK) and
     CCMP, adapted for the G4.
 
+Contributors
+------------
+* Bruno Castelló  (https://github.com/brunocastello)
+    The four fixes in 3.0 that made the BCM4318 combo card built into the iBook G4
+    (Mid 2005) work: the radio's amplifier set up from the card's own board flags, a
+    start-up check that accepts a single loopback reading, no join on a channel the
+    access point's own beacon does not name, and the control panel's BCM4318 card check.
+
 Firmware
 --------
 Broadcom BCM4306 microcode is proprietary to Broadcom and is NOT distributed here. See

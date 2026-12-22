@@ -1336,7 +1336,7 @@ static int gShimPhyTries = 0;
 static int gShimPhyRetries = 0;
 
 #ifndef AP_TEST_PHY_FAIL_ONCE
-#define AP_TEST_PHY_FAIL_ONCE 0     /* ⚠ k248 TEST BUILD ONLY (cmake -DAP_TEST_PHY_FAIL_ONCE=ON, Get Info "2.0.2b248t"):
+#define AP_TEST_PHY_FAIL_ONCE 0     /* ⚠ k248 TEST BUILD ONLY (cmake -DAP_TEST_PHY_FAIL_ONCE=ON, Get Info "3.0b250t"):
                                      * 1 = the first ApPhyInitG verdict of each load is reported as a FAILURE, so the
                                      * retry runs on a card that would have passed. Never in a release. */
 #endif
@@ -2320,6 +2320,7 @@ static int ApShimTxrAlloc(void)
  * BSSID changed between runs (the radio nearby advertises several), and asking a stranger's
  * access point to authenticate us is not a test of this driver.
  */
+static UInt32 gJoinOffChan = 0;   /* channel named by a beacon of ours that was heard off-channel */
 static int ApShimPickBssid(void)
 {
     UInt32 i;
@@ -2339,6 +2340,9 @@ static int ApShimPickBssid(void)
         for(k = 0; k < (int)gTargetLen; k++)
           if(ssid[k] != gTargetSsid[k]){ same = 0; break; }
         if(!same) continue; }
+      /* A strong AP is heard on neighbouring channels too. Its beacon names the channel it is really
+       * on: if that is not ours, leave it to the sweep, which switches there. */
+      if(chan >= 1 && chan <= 14 && chan != gShimChannel){ gJoinOffChan = chan; continue; }
       { int k; for(k=0;k<6;k++) gShimTgtBssid[k] = bssid[k]; }
       gShimHaveBssid = 1;
       return 1; }
@@ -5818,6 +5822,9 @@ static int ApShimJoinOnce(void)
      *    100 ms beacon interval, and Open should not cost more than it must. */
     while(waited < AP_JOIN_BEACON_MS && !ApShimPickBssid()){ SsbSpinUs(50000); waited += 50UL; }
     gJoinBeaconMs = waited;
+    if(!gShimHaveBssid && gJoinOffChan)
+        Say1("  [8-9] our beacon bled over from another channel: ",(unsigned long)gJoinOffChan);
+    gJoinOffChan = 0;
 
     /* ★★★★★ 8-39: THE RX-SENSITIVITY CALIBRATION, MEASURED, ON EVERY ATTEMPT -- good or deaf.
      *

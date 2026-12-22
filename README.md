@@ -1,8 +1,9 @@
 # MacOS9-Airport-Extreme
 
 A **Mac OS 9 driver for Broadcom BCM4306 and BCM4318 802.11g cards** to connect with
-**WPA2-Personal and open networks**, on Macs running Mac OS 9.2.2. It drives the Apple
-AirPort Extreme card (A1026) as well as Linksys WMP54GS (PCI) and WPC54G (CardBus) adapters.
+**WPA2-Personal and open networks**, on Macs running Mac OS 9.2.2. It drives Apple's AirPort
+Extreme cards, the A1026 and (since 3.0) the combo card built into later Macs, as well as Linksys
+WMP54GS (PCI) and WPC54G (CardBus) adapters.
 
 Apple never shipped an OS 9 driver for the AirPort Extreme card, and the original 802.11b AirPort card tops out
 at WEP, which no modern network accepts. This driver puts a real, modern Wi-Fi connection on an OS 9-booting Mac
@@ -12,7 +13,9 @@ own at start-up, all from a native control panel and Control Strip module, with 
 > **Status: working on real hardware.** WPA2-Personal and open-network joins are tested on a Power Mac G4
 > MDD with an A1026 (BCM4306) card and on a BCM4318 PCI card (Linksys WMP54GS) at full 802.11g speed. Since
 > 2.0 it also supports the earliest A1026 cards, which use an older revision of the BCM4306 (confirmed on a
-> PowerBook5,1). It is a hobby project, offered as-is; see [Limitations](#limitations).
+> PowerBook5,1), and since 3.0 the BCM4318 combo card built into later Macs (confirmed on an iBook G4 Mid 2005,
+> PowerBook6,7), so every type of AirPort Extreme card is now covered. It is a hobby project, offered as-is; see
+> [Limitations](#limitations).
 
 ## What you get
 
@@ -54,8 +57,8 @@ them (they are BinHex `.hqx` files; StuffIt Expander on OS 9 handles them). Or b
 ## Compatibility
 
 The first table below lists the OS 9-capable
-G4s that took the discrete **A1026** card: all are expected to work, but only the rows marked Yes are
-confirmed.
+G4s that took the discrete **A1026** card, and two with the combo card built in (see after the table):
+all are expected to work, but only the rows marked Yes are confirmed.
 
 **The earliest A1026 cards are supported too.** Some of the first A1026 cards use an older revision of
 the BCM4306 chip (802.11 core revision 4) that needs older Broadcom firmware. Releases before 2.0
@@ -92,10 +95,13 @@ AIRPORT EXTREME (A1026) COMPATIBLE G4 MACS
 ¹ On the reported PowerBook5,5, keep Apple's **AirPort AP Support** extension installed; see
 [Coexistence](#coexistence-with-apples-airport-software).
 
-The A1126/A1127 combo cards built into later
-machines -- Mac mini G4 (Late 2005, PowerMac10,2), iBook G4 Mid 2005 (PowerBook6,7), Al PowerBook G4 DLSD
-(PowerBook5,8 / 5,9) -- are the same chip and are **expected to work but have not yet been tested**; let 
-me know if you are able to test one of these machines.
+AIRPORT EXTREME COMBO CARD (BCM4318) MACS
+
+The iBook G4 (2005, PowerBook6,7) and the Mac mini G4 (Late 2005, PowerMac10,2) in the table above, and
+the Al PowerBook G4 15"/17" DLSD (PowerBook5,8 / 5,9), have an A1126/A1127 Wi-Fi/Bluetooth combo card
+built in instead of the A1026. It uses the BCM4318 chip, and since 3.0 it is driven too: confirmed on the
+iBook G4 (2005). Let me know if you are able to test one of the others. Mac OS 9 does not start on the
+iBook G4 (2005) as shipped: it needs the community's unsupported-G4 install and a modified Mac OS ROM.
 
 
 OTHER CONFIRMED COMPATIBLE MACS*
@@ -115,6 +121,7 @@ COMPATIBLE 802.11g BCM4306/BCM4318 NETWORKING CARDS
 | Brand | Model | Form Factor | Confirmed |
 |---|---|---|---|
 | Apple | A1026 | Internal | Yes |
+| Apple | Wi-Fi/Bluetooth combo card (BCM4318) | Internal | Yes |
 | Linksys | WMP54G v1.x | PCI card | Unconfirmed |
 | Linksys | WMP54GS v1.x | PCI card | Yes |
 | Linksys | WPC54G v1.x | CardBus card | Yes |
@@ -152,6 +159,10 @@ If the card does not start up cleanly, which has been seen occasionally after a 
 restarts the card and tries once more by itself (since 2.0.2). Before 2.0.2, AirPort stayed off until TCP/IP was
 switched to another port and back.
 
+If your base station moves to another channel by itself, the driver finds it on its new channel (since 3.0).
+Before 3.0 it could keep trying the old channel, where a strong base station can still be heard, and not
+connect.
+
 ## Security
 
 **WPA2-Personal** (PSK, CCMP) and **open** networks. A WPA3-transition network joins through its WPA2 half.
@@ -185,6 +196,9 @@ view) build with a normal `cc` and run on the development machine.
 Built by reverse-engineering and adapting Linux **b43** / **mac80211**, BSD **bwi(4)**, and the **hostap**
 project (the WPA2 crypto); see [CREDITS](CREDITS). Released under the **GNU General Public License v2**; see
 [LICENSE](LICENSE).
+
+The four fixes that made the built-in combo card work in 3.0 are by Bruno Castelló
+([brunocastello](https://github.com/brunocastello)), from his fork of this project. Thank you, Bruno.
 
 AirPort and AirPort Extreme are trademarks of Apple Inc. This is an independent, unofficial driver, not
 affiliated with or endorsed by Apple.

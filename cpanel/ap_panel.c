@@ -66,7 +66,7 @@
 #include "ap_known.h"     /* k210: the known-networks store + Preferences form (brings ap_scanlist.h) */
 #include "ap_wpa_kdf.h"   /* k210: PBKDF2 -- the panel derives the PMK so the driver never sees the password */
 
-#define kPanelVersion  "1.5.0"
+#define kPanelVersion  "3.0"
 
 #define kPollTicks     30            /* read the block twice a second: live memory, not a file */
 #define kStallTicks    240           /* heartbeat unchanged 4 s (it ticks 4/s) = not responding */
@@ -702,7 +702,7 @@ static short ReadDriver(void)
 
 /* ---- is the card in the machine? ------------------------------------------------------------------ */
 
-/* A BCM4306 (14e4:4320 or 4325) anywhere in the Name Registry. The walk is airport_probe.c's, proven on
+/* A BCM4306 (14e4:4320 or 4325) or BCM4318 (14e4:4318) anywhere in the Name Registry. The walk is airport_probe.c's, proven on
  * this machine against this card: the FIRST iterate takes kRegIterDescendants, every later one
  * kRegIterContinue ([[reference_os9_nameregistry_iterate]] -- get that wrong and the walk returns zero
  * nodes with no error). ⚠ And the verdict is GATED: a walk that saw no PCI node at all is broken, and
@@ -731,7 +731,8 @@ static short FindCard(void)
             sz = sizeof(did);
             if ((vid & 0xFFFFUL) == 0x14E4UL
                 && RegistryPropertyGet(&entry, "device-id", &did, &sz) == noErr && sz == sizeof(did)
-                && ((did & 0xFFFFUL) == 0x4320UL || (did & 0xFFFFUL) == 0x4325UL))
+                && ((did & 0xFFFFUL) == 0x4320UL || (did & 0xFFFFUL) == 0x4325UL
+                    || (did & 0xFFFFUL) == 0x4318UL))
                 found = 1;
         }
         RegistryEntryIDDispose(&entry);

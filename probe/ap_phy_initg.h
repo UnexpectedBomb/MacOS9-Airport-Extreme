@@ -1773,6 +1773,22 @@ static void CheckPhy(const char*what,UInt16 reg,UInt16 want)
   PCat(L,(got==want)?"  ok":"  ✗ MISMATCH");Out(L);
   if(got!=want) gBad++; }
 
+/* ★ 3.0 (build 250): THE BOARD FLAGS DECIDE THREE WRITES ONLY ON THE BCM4318 -- b43_wa_boards_g's FEM gain-table
+ * pair, the inita tail's OFDM(0x6E) maskset and initg's tail CCK(0x2E). Build 249 (306a3325, from brunocastello's
+ * fork) took all three from the SPROM, which the PowerBook6,7's combo card needs: it reads 0xEA49, FEM set and
+ * PACTRL clear. On the BCM4306 they stay what 2.0.2 wrote, transcribed for the A1026's 0x000A (PACTRL set, FEM
+ * clear), because there the SPROM alone does not say what Linux does: b43 and b43legacy force PACTRL on for
+ * Apple's A1026 boards (subsystem 106B:004E, board rev > 0x40) whose SPROM lacks it (b43_sprom_fixup and
+ * b43legacy_sprom_fixup, main.c), and no Linksys BCM4306 card's flags have been logged here. So no BCM4306 card
+ * is set up differently from 2.0.2. (User, 2026-12-22: "Limit it to BCM4318".) The radio revision is the chip
+ * test this file uses throughout (2050 rev 8 = the BCM4318, the only 4318 radio the driver accepts), threaded at
+ * the top of ApPhyInitG before either caller. Returns the flags those three writes go by. */
+static UInt16 ApWaBoardFlags(void)
+{ UInt16 bfl=(UInt16)ssb_r16(gBus.bar0,SSB_SPROM_BASE1+SPROM_BFLLO);
+  if(gShimRadioRev==8U) return bfl;                                    /* BCM4318: the card's own flags */
+  return (UInt16)((bfl|(UInt16)B43_BFL_PACTRL)&(UInt16)~B43_BFL_FEM);  /* BCM4306: 2.0.2's, as on 0x000A */
+}
+
 /* ===========================================================================
  * b43_phy_init -> b43_phy_initg, lifted from airport_initb6.c's main().
  * The declarations below are main()'s, minus the four that belonged to its
@@ -2698,14 +2714,29 @@ static int ApPhyInitG(void)
       Say("      rev 2 -> GAINX[1]=0x0002, GAINX[2]=0x0001. rev >= 7 EXTLNA block not run.");
       OfdmTabWrite16((UInt16)B43_OFDMTAB_GAINX,1,0x0002);
       OfdmTabWrite16((UInt16)B43_OFDMTAB_GAINX,2,0x0001);
-      Say("      boardflags 0x000A & FEM 0x0800 = 0, so the FEM pair is NOT written.");
+      /* b43_wa_boards_g's last arm: a Front End Module needs its gain-table entry. From THIS board's flags on
+       * the BCM4318 only (ApWaBoardFlags): a PowerBook6,7 reads 0xEA49. Every BCM4306 keeps 2.0.2's "not
+       * written", as on the A1026's 0x000A. The log names the rule on both chips. */
+      { UInt16 bflRaw=(UInt16)ssb_r16(gBus.bar0,SSB_SPROM_BASE1+SPROM_BFLLO);
+        UInt16 bfl=ApWaBoardFlags();
+        SayH("      board flags = ",bflRaw,4);
+        Say((gShimRadioRev==8U) ? "      [flags] BCM4318: FEM and PACTRL go by the board's own flags"
+                                : "      [flags] BCM4306: FEM and PACTRL go by 2.0.2's (PACTRL set, FEM clear)");
+        if(bfl!=bflRaw) SayH("      [flags] flags used for these writes = ",bfl,4);
+        if(bfl & B43_BFL_FEM){
+          PhyWrite((UInt16)B43_PHY_GTABCTL,0x3120);
+          PhyWrite((UInt16)B43_PHY_GTABDATA,0xC480);
+          Say("      [flags] FEM set -> GTABCTL = 0x3120, GTABDATA = 0xC480");
+        } else Say("      [flags] FEM clear -> the FEM pair is not written"); }
 
       Say("  #12 b43_wa_cpll_nonpilot -- UNKNOWN_11[0]=0, [1]=0");
       OfdmTabWrite16((UInt16)B43_OFDMTAB_UNKNOWN_11,0,0);
       OfdmTabWrite16((UInt16)B43_OFDMTAB_UNKNOWN_11,1,0);
 
-      Say("  inita tail: boardflags & PACTRL is SET -> maskset(OFDM(0x6E), 0xE000, 0x3CF)");
-      MaskSetV("OFDM 0x6E",(UInt16)B43_PHY_OFDM(0x6E),0xE000,0x03CF);
+      if(ApWaBoardFlags() & B43_BFL_PACTRL){
+        Say("  [flags] inita tail: PACTRL set -> maskset(OFDM(0x6E), 0xE000, 0x3CF)");
+        MaskSetV("OFDM 0x6E",(UInt16)B43_PHY_OFDM(0x6E),0xE000,0x03CF);
+      } else Say("  [flags] inita tail: PACTRL clear -> OFDM(0x6E) left alone");
 
       /* ---- ORACLE J ---- */
       Say("");
@@ -2825,12 +2856,17 @@ static int ApPhyInitG(void)
       Say("        15 PHY registers, not 16: LO_LEAKAGE is saved by b43 and never written back,");
       Say("        because it is a measurement register. Checking it would fail a correct port.");
       Say("        Plus 3 radio registers and the baseband attenuation.");
-      { int moved=(gLlMax>gLlMin);
+      { /* Sweep 1 leaves at the first reading >= 0x0DFC, as b43 does. When that is the very first
+         * point there is one reading, so min == max says nothing about the sensor (seen on every load
+         * of a PowerBook6,7 BCM4318). All-ones is still refused: that is a bus that did not answer. */
+        int single=(gLlCount==1 && gLlMin>=0x0DFC && gLlMin<0xFFFF);
+        int moved=(gLlMax>gLlMin) || single;
         int bounded=(gLbOuter<=9 && gLbInner<=16);
         int restored=(gLbRestoreBad==0);
         int ran=(gLlCount>0);
         Say("");
-        Say(moved   ? "    ✓ LO_LEAKAGE varies -- the sensor is live."
+        Say(single  ? "    ✓ one reading >= 0x0DFC: sweep 1 stopped on its first point, accepted."
+          : moved   ? "    ✓ LO_LEAKAGE varies -- the sensor is live."
                     : "    ✗ LO_LEAKAGE never changed; the sweep measured nothing.");
         Say(bounded ? "    ✓ both sweep indices are inside their bounds."
                     : "    ✗ a sweep index exceeded its bound.");
@@ -2952,8 +2988,10 @@ static int ApPhyInitG(void)
         RadioMaskSet(0x0052,0xFFF0,0);
       }
       Say("  -> rev >= 6 -> NOT run (no CCK(0x36) maskset)");
-      Say("  -> boardflags & PACTRL is SET -> CCK(0x2E) = 0x8075  (not 0x807F)");
-      PhyWrite((UInt16)B43_PHY_CCK(0x2E),0x8075);
+      { UInt16 bfl=ApWaBoardFlags();                  /* BCM4318: the card's own; BCM4306: 2.0.2's */
+        UInt16 v=(UInt16)((bfl & B43_BFL_PACTRL)?0x8075:0x807F);
+        PhyWrite((UInt16)B43_PHY_CCK(0x2E),v);
+        SayH("  [flags] CCK(0x2E) = ",v,4); }
       Say("  -> rev >= 2 -> CCK(0x2F) = 0x0202  (not 0x0101)");
       PhyWrite((UInt16)B43_PHY_CCK(0x2F),0x0202);
 
