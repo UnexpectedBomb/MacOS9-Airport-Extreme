@@ -7220,6 +7220,21 @@ static int ApLinkWantReason(void)
     return ApLinkWant(&gLink, &w);
 }
 
+#ifndef AP_LOG_FILES
+#define AP_LOG_FILES 0                    /* 1 = write "AirPort Driver Log" to the System Folder */
+#endif
+/* The ring's first n lines are dealt with: start it again before it is full. */
+static void ApLogTaken(unsigned long n)
+{
+    gLogBegun = 1;
+    gLogFlushedN = n;
+    if(n > (AP_RING_LINES * 3u) / 4u || ApRingBytes() > (AP_RING_BYTES * 3u) / 4u){
+        ApRingReset();
+        gLogFlushedN = 0;
+        gLogRecycles++;
+    }
+}
+
 static void ApShimDumpRingToFile(void)
 {
     short ref = 0;
@@ -7231,6 +7246,7 @@ static void ApShimDumpRingToFile(void)
 
     n = ApRingCount();
     if(gLogBegun && n <= gLogFlushedN) return;          /* nothing new */
+    if(!AP_LOG_FILES){ ApLogTaken(n); return; }
     (void)apLogSpec("\pAirPort Driver Log", &sp);     /* k190: always the System Folder */
     if(!gLogBegun){
         /* k240: only the boot's FIRST load starts the file. A reload -- every wake from sleep now -- appends,
@@ -7260,13 +7276,7 @@ static void ApShimDumpRingToFile(void)
     }
     (void)FSClose(ref);
     (void)FlushVol(NULL, sp.vRefNum);
-    gLogBegun = 1;
-    gLogFlushedN = n;
-    if(n > (AP_RING_LINES * 3u) / 4u || ApRingBytes() > (AP_RING_BYTES * 3u) / 4u){
-        ApRingReset();                                  /* everything in it is on disk */
-        gLogFlushedN = 0;
-        gLogRecycles++;
-    }
+    ApLogTaken(n);                                      /* everything in it is on disk */
 }
 
 /* ★★★★★ 8-23: A SNAPSHOT THE BOOT VEHICLE CAN ASK FOR, BECAUSE NOTHING ELSE WILL.
