@@ -197,8 +197,8 @@ Built by reverse-engineering and adapting Linux **b43** / **mac80211**, BSD **bw
 project (the WPA2 crypto); see [CREDITS](CREDITS). Released under the **GNU General Public License v2**; see
 [LICENSE](LICENSE).
 
-The four fixes that made the built-in combo card work in 3.0 are by Bruno Castelló
-([brunocastello](https://github.com/brunocastello)), from his fork of this project. Thank you, Bruno.
+Special thanks to Bruno Castillo; the four fixes that made the built-in combo card work in 3.0 are from his fork of this project.
+[brunocastello](https://github.com/brunocastello)
 
 AirPort and AirPort Extreme are trademarks of Apple Inc. This is an independent, unofficial driver, not
 affiliated with or endorsed by Apple.
