@@ -57,10 +57,14 @@ typedef void *     (*OTAllocPortMemProc)(UInt32 size);
 
 /* ---- logging. OTScanPorts is task level (see header), so the File Manager is safe here, same idiom
  * as ap_boot.c. A Name Registry Beacon is written too as a level-independent backup witness. ---- */
+#ifndef AP_LOG_FILES
+#define AP_LOG_FILES 0         /* 1 = write "AirPort Scanner Log" to the System Folder */
+#endif
 static short gScanLog = 0;
 static void Lw(short *ref, const char *name, const char *s)
 {
     long n = 0, z = 1;
+    if (!AP_LOG_FILES) return;
     if (!*ref) {
         FSSpec sp; Str63 p; int i = 0; short vRef; long dirID;
         while (name[i] && i < 62) { p[i+1] = name[i]; i++; }

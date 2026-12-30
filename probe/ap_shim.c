@@ -269,7 +269,7 @@ static OSStatus gShimMapErr = 1;             /* 1 = never attempted, so it can b
  * the wake is compared with). Task level only. */
 #define kApLifeSelector  0x4150586CUL     /* Gestalt 'APXl' */
 #define kApLifeMagic     0x41504C46UL     /* 'APLF' */
-#define kApLifeVersion   1UL
+#define kApLifeVersion   2UL
 typedef struct {
     UInt32 magic, version, size;
     UInt32 loads, unloads;               /* this boot */
@@ -284,6 +284,7 @@ typedef struct {
     UInt32 bootCmdSts, bootLatCls, bootBar0;
     UInt32 restores;                     /* acquisitions this boot that put the card's config back */
     UInt32 reusedInstances;              /* InitStreamModule on a copy whose teardown already ran (refused) */
+    UInt32 lastChannel;                  /* the channel it was joined on when it unloaded; 0 = it was not */
 } ApLifeBlock;
 static ApLifeBlock *gApLife = 0;
 static UInt32       gLifePrev[sizeof(ApLifeBlock) / 4];   /* the block as this load found it, for the log */
@@ -322,6 +323,7 @@ void ApOtmLifeLoad(void)
 /* Called first thing from TerminateStreamModule, before the teardown changes the link state.
  * gLinkUpFlag is defined with the link layer, below; this is its tentative declaration. */
 static volatile int gLinkUpFlag;
+static UInt8 gShimChannel;               /* likewise */
 void ApOtmLifeUnload(UInt32 qopens, UInt32 qcloses)
 {
     extern UInt32 gApOtmodlBuild;
@@ -332,6 +334,7 @@ void ApOtmLifeUnload(UInt32 qopens, UInt32 qcloses)
     GetDateTime(&secs); gApLife->unloadSecs = (UInt32)secs;
     gApLife->unloadBuild = gApOtmodlBuild;
     gApLife->unloadLinkUp = gLinkUpFlag ? 1UL : 0UL;
+    gApLife->lastChannel  = gLinkUpFlag ? (UInt32)gShimChannel : 0UL;
     gApLife->unloadQopens = qopens; gApLife->unloadQcloses = qcloses;
     gApLife->unloadQuiesce = 0; gApLife->unloadDmaFreed = 0;   /* ApOtmHalClose writes these next */
 }
@@ -6277,6 +6280,7 @@ static void ApShimSetTargetSsidOnly(int k)
 /* Boot (and command) target selection: load the file, scan, choose the best known network in range. Returns
  * 1 and sets the target, or 0 (nothing known is reachable). Task level; the receive interrupt is not armed
  * at boot, so ApScanSweep owns the ring. */
+#define AP_WAKE_DWELLS 5u                  /* x AP_SCAN_DWELL_MS, at most, on the last channel */
 static int ApShimBootTarget(void)
 {
     int k = -1, s = -1, sel;
@@ -6291,8 +6295,29 @@ static int ApShimBootTarget(void)
     haveWin = (ExpMgrConfigReadLong(&gBus.node, (LogicalAddress)SSB_BAR0_WIN, &win) == noErr);
     sel = (SsbSelectCore(&gBus, (UInt32)gShimIdx80211) == noErr);
     if(sel){
-        (void)ApScanSweep();
-        k = ApKnownPickJoinItems(&gKnownDb, gScanTab.e, gScanTab.n, &s);
+        /* A wake is a new load of this driver, and the Finder waits for it: the channel the last copy was joined
+         * on is listened to first, and only if no known network answers there, all of them (1.7 s). One dwell is
+         * barely more than a beacon interval and can miss it: up to AP_WAKE_DWELLS, stopping at the first hit. */
+        UInt32 last = gApLife ? gApLife->lastChannel : 0;
+        if(last >= AP_SCAN_CHAN_LO && last <= AP_SCAN_CHAN_HI){
+            UInt32 tries = 0, frames = 0;
+            ApScanMergeBegin(&gScanTab);
+            while(tries < AP_WAKE_DWELLS && (k < 0 || s < 0)){
+                frames += ApScanListenChannel((UInt8)last, AP_SCAN_DWELL_MS);
+                ApScanSort(&gScanTab);
+                k = ApKnownPickJoinItems(&gKnownDb, gScanTab.e, gScanTab.n, &s);
+                tries++;
+            }
+            Say1("  [wake] last channel                = ", (unsigned long)last);
+            Say1("  [wake] dwells on it                = ", (unsigned long)tries);
+            Say1("  [wake] management frames heard     = ", (unsigned long)frames);
+            Say((k >= 0 && s >= 0) ? "  [wake] a known network is still on the last channel -- no full scan"
+                                   : "  [wake] no known network on the last channel -- scanning them all");
+        }
+        if(k < 0 || s < 0){
+            (void)ApScanSweep();
+            k = ApKnownPickJoinItems(&gKnownDb, gScanTab.e, gScanTab.n, &s);
+        }
         if(k >= 0 && s >= 0){ ApShimSetTargetFromKnown(k, s); SwitchChannel(gShimChannel); }
     }
     if(haveWin) (void)ExpMgrConfigWriteLong(&gBus.node, (LogicalAddress)SSB_BAR0_WIN, win);
@@ -6927,6 +6952,9 @@ static void ApLinkStart(int joined)
     gLinkStop = 0;
     ApLinkInit(&gLink, joined, gLinkTick, gLinkKickSeq);
     ApStatPublish();                      /* k205: before the flag goes up, so the first beacon has a block */
+    /* After a wake the list of the last copy is still published, and the panel and the strip ask for a new one
+     * when they open: the one-shot scan would only hold up the Mac again, 5 s after the join. */
+    if(joined && gApLife && gApLife->loads > 1 && gApLife->lastChannel != 0) gScanBootDone = 1;
     ApScanPublish2();                     /* k209: the network-list block, so a UI finds it even before the first scan */
     gStatReset = 1;
     /* k211: with no network chosen yet (gHaveTarget = 0, an empty known-networks file) the driver is not
@@ -7192,6 +7220,21 @@ static int ApLinkWantReason(void)
     return ApLinkWant(&gLink, &w);
 }
 
+#ifndef AP_LOG_FILES
+#define AP_LOG_FILES 0                    /* 1 = write "AirPort Driver Log" to the System Folder */
+#endif
+/* The ring's first n lines are dealt with: start it again before it is full. */
+static void ApLogTaken(unsigned long n)
+{
+    gLogBegun = 1;
+    gLogFlushedN = n;
+    if(n > (AP_RING_LINES * 3u) / 4u || ApRingBytes() > (AP_RING_BYTES * 3u) / 4u){
+        ApRingReset();
+        gLogFlushedN = 0;
+        gLogRecycles++;
+    }
+}
+
 static void ApShimDumpRingToFile(void)
 {
     short ref = 0;
@@ -7203,6 +7246,7 @@ static void ApShimDumpRingToFile(void)
 
     n = ApRingCount();
     if(gLogBegun && n <= gLogFlushedN) return;          /* nothing new */
+    if(!AP_LOG_FILES){ ApLogTaken(n); return; }
     (void)apLogSpec("\pAirPort Driver Log", &sp);     /* k190: always the System Folder */
     if(!gLogBegun){
         /* k240: only the boot's FIRST load starts the file. A reload -- every wake from sleep now -- appends,
@@ -7232,13 +7276,7 @@ static void ApShimDumpRingToFile(void)
     }
     (void)FSClose(ref);
     (void)FlushVol(NULL, sp.vRefNum);
-    gLogBegun = 1;
-    gLogFlushedN = n;
-    if(n > (AP_RING_LINES * 3u) / 4u || ApRingBytes() > (AP_RING_BYTES * 3u) / 4u){
-        ApRingReset();                                  /* everything in it is on disk */
-        gLogFlushedN = 0;
-        gLogRecycles++;
-    }
+    ApLogTaken(n);                                      /* everything in it is on disk */
 }
 
 /* ★★★★★ 8-23: A SNAPSHOT THE BOOT VEHICLE CAN ASK FOR, BECAUSE NOTHING ELSE WILL.
