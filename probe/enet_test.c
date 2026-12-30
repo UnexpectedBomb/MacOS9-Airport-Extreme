@@ -100,7 +100,7 @@ static UInt32 BuildDhcpReply(UInt8 *f, UInt32 yi, int mt, const UInt8 *cha)
 
     for(i = 0; i < tot; i++) f[i] = 0;
     for(i = 0; i < 6; i++)   f[i] = 0xFF;                      /* DA = broadcast */
-    f[6]=0x70; f[7]=0xA7; f[8]=0x41; f[9]=0xAD; f[10]=0x7F; f[11]=0x25;   /* SA = gateway */
+    f[6]=0x0A; f[7]=0x5D; f[8]=0x72; f[9]=0x18; f[10]=0xE4; f[11]=0x6F;   /* SA = gateway */
     f[12]=0x08; f[13]=0x00;
 
     ip[0]=0x45; ip[1]=0xC0;
@@ -136,9 +136,10 @@ static UInt32 BuildDhcpReply(UInt8 *f, UInt32 yi, int mt, const UInt8 *cha)
 
 static UInt8 buf[4096];
 static UInt8 out[2048];
-static const UInt8 OURS[6] = {0x00,0x11,0x24,0xAA,0xC4,0x4C};
-static const UInt8 AP_[6]  = {0xA2,0x41,0xB2,0xCC,0x58,0xAD};
-static const UInt8 PEER[6] = {0x70,0xA7,0x41,0xAD,0x7F,0x25};
+/* Example addresses, locally administered (bit 1 of the first byte): no maker's card has them. */
+static const UInt8 OURS[6] = {0x02,0x11,0x24,0x9A,0x3C,0x5E};
+static const UInt8 AP_[6]  = {0x06,0x37,0xC1,0x4E,0x90,0xB2};
+static const UInt8 PEER[6] = {0x0A,0x5D,0x72,0x18,0xE4,0x6F};
 static const UInt8 BCAST[6]= {0xFF,0xFF,0xFF,0xFF,0xFF,0xFF};
 static const UInt8 OTHER[6]= {0xDE,0xAD,0xBE,0xEF,0x00,0x01};
 
@@ -420,10 +421,10 @@ int main(void)
     {
         static const UInt8 ETH[] = {
             0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,            /* dst: broadcast */
-            0x00,0x11,0x24,0xAA,0xC4,0x4C,            /* src: us */
+            0x02,0x11,0x24,0x9A,0x3C,0x5E,            /* src: us */
             0x08,0x06,                                /* ethertype: ARP */
             0x00,0x01,0x08,0x00,0x06,0x04,0x00,0x01,
-            0x00,0x11,0x24,0xAA,0xC4,0x4C, 0xC0,0xA8,0x01,0x40,
+            0x02,0x11,0x24,0x9A,0x3C,0x5E, 0xC0,0xA8,0x01,0x40,
             0x00,0x00,0x00,0x00,0x00,0x00, 0xC0,0xA8,0x01,0x01 };
         UInt8 body[256]; UInt32 blen = 0; const UInt8 *da = NULL; int w = -1;
         int ok = ApEnetToBody(ETH,(UInt32)sizeof ETH,body,&blen,&da,&w);
@@ -478,7 +479,7 @@ int main(void)
      *   card and MAC on this exact AP: yiaddr 192.168.1.225, siaddr 192.168.1.1, type ACK. */
     printf("\n  -- 8-36b: ApIpInspect (IP / UDP / DHCP), on guarded pages --\n");
     {
-        static const UInt8 OURMAC[6] = { 0x00,0x11,0x24,0xAA,0xC4,0x4C };
+        static const UInt8 OURMAC[6] = { 0x02,0x11,0x24,0x9A,0x3C,0x5E };
         UInt8 tmpl[512];
         ApIpInfo inf;
         UInt32 flen;
@@ -848,7 +849,7 @@ int main(void)
         UInt8 arp[42]; UInt32 i;
         for(i=0;i<42;i++) arp[i]=0;
         for(i=0;i<6;i++) arp[i]=0xFF;                            /* Eth dst = broadcast */
-        arp[6]=0x70;arp[7]=0xA7;arp[8]=0x41;arp[9]=0xAD;arp[10]=0x7F;arp[11]=0x25; /* Eth src */
+        arp[6]=0x0A;arp[7]=0x5D;arp[8]=0x72;arp[9]=0x18;arp[10]=0xE4;arp[11]=0x6F; /* Eth src */
         arp[12]=0x08; arp[13]=0x06;                              /* ethertype ARP */
         arp[14]=0x00; arp[15]=0x01; arp[16]=0x08; arp[17]=0x00;  /* htype ether, ptype IPv4 */
         arp[18]=6; arp[19]=4;                                    /* hlen, plen */

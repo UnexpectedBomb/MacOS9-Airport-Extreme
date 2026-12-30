@@ -229,13 +229,15 @@ static const UInt8 kArpSnap[AP81_SNAP_ARP_LEN] =
     { 0xAA,0xAA,0x03,0x00,0x00,0x00,0x08,0x06 };   /* LLC/SNAP, ethertype 0x0806 = ARP */
 
 /* The target, and the answer we expect from it. Both are configuration, stated here so that a
- * reader can see exactly what is being claimed. */
+ * reader can see exactly what is being claimed.
+ * ⚠ AN EXAMPLE ADDRESS: put your own gateway's here before running the probe (until then its last line
+ *   says "a reply came back but from the wrong MAC"). */
 static const UInt8 kArpTargetIp[4] = { 192,168,1,1 };
-static const UInt8 kArpExpectMac[6] = { 0x70,0xA7,0x41,0xAD,0x7F,0x25 };
+static const UInt8 kArpExpectMac[6] = { 0x0A,0x5D,0x72,0x18,0xE4,0x6F };
 /* ⚠⚠ THE SENDER IP MUST BE GENUINELY UNUSED, AND THE FIRST CHOICE WAS NOT.
  *
  * This started as 192.168.1.222 purely because it looked like a spare number. The pre-flight
- * check found it answering ping at 0c:dc:91:dc:e5:52 -- a real device. Claiming it would have
+ * check found it answering ping -- a real device. Claiming it would have
  * caused an IP conflict on somebody's home network, and worse for this experiment, the gateway's
  * ARP reply would have been directed at THAT host's MAC rather than ours, producing a silent
  * "no reply" that looked exactly like a broken transmit path. A reboot to discover, and the

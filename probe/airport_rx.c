@@ -3977,7 +3977,7 @@ int main(void)
       UInt8 *ringLog = txPool.base + 2UL*K3_PAGE;
       UInt32 txhPhys=0, frmPhys=0, ringPhys=0;
       UInt16 frameLen;
-      static const UInt8 kFallbackBssid[6] = {0x9A,0x41,0xB2,0xCC,0x58,0xAD};
+      static const UInt8 kFallbackBssid[6] = {0x06,0x37,0xC1,0x4E,0x90,0xB2};   /* an example: put your base station's here */
       static const UInt8 kBroadcast[6] = {0xFF,0xFF,0xFF,0xFF,0xFF,0xFF};
       /* ⚠ THE ANTENNA IS ELIMINATED -- k14's ladder was valid (live RX control on all three
        * passes, seq 1/2/3) and ANT0, ANT1 and ANT01AUTO behaved identically. So every pass

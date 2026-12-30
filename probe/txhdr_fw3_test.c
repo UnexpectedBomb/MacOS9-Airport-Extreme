@@ -71,7 +71,7 @@ int main(void)
     UInt8 frame[64];
     UInt16 fc = 0x00B0;      /* a management frame's frame-control (auth) */
     UInt16 durId = 0x013A;
-    UInt8  addr1[6] = {0x9E,0x41,0xB2,0xCC,0x58,0xAD};
+    UInt8  addr1[6] = {0x06,0x37,0xC1,0x4E,0x90,0xB2};      /* locally administered */
     int i;
 
     /* --- independent offsets, summed by hand from struct b43legacy_txhdr_fw3 (xmit.h:25-43) --- */
